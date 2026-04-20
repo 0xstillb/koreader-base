@@ -27,7 +27,7 @@ if(NOT MONOLIBTIC)
 endif()
 
 external_project(
-    DOWNLOAD URL 7eeaf1bd99ab93f96a43481b7a15c501
+    DOWNLOAD URL c1fe8255d2bdfc5ea4f68dd9aff8b7f1
     https://linux.thai.net/pub/ThaiLinux/software/libthai/libthai-0.1.29.tar.xz
     CONFIGURE_COMMAND ${CFG_CMD}
     BUILD_COMMAND ${BUILD_CMD}

@@ -25,7 +25,7 @@ if(NOT MONOLIBTIC)
 endif()
 
 external_project(
-    DOWNLOAD URL 17f0cd3abfbc4dd3bf52b0a97a2d8e7f
+    DOWNLOAD URL e26b5aa008b5f3588ab38d2dce9e9325
     https://linux.thai.net/pub/ThaiLinux/software/libthai/libdatrie-0.2.13.tar.xz
     CONFIGURE_COMMAND ${CFG_CMD}
     BUILD_COMMAND ${BUILD_CMD}
