@@ -62,6 +62,7 @@ add_library(crengine STATIC
     ${CRE_DIR}/src/props.cpp
     ${CRE_DIR}/src/rtfimp.cpp
     ${CRE_DIR}/src/textlang.cpp
+    ${CRE_DIR}/src/thaibreak.cpp
     ${CRE_DIR}/src/txtselector.cpp
     ${CRE_DIR}/src/wordfmt.cpp
 )
