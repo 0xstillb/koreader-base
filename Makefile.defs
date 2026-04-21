@@ -92,7 +92,14 @@ ifeq (0,$(MAKELEVEL))
     export KOVERBOSE=1
   endif
   ifneq (,$(PARALLEL_JOBS))
-    MAKEFLAGS += -j$(PARALLEL_JOBS)
+    # Jobserver coordination across make↔ninja↔sub-make only works reliably
+    # when BOTH make >= 4.4 and ninja >= 1.13 (jobserver-pipe protocol).
+    # On older tools, passing -jN via MAKEFLAGS leaks a jobserver reference
+    # into ninja's external_project subprocesses; any recursive sub-make
+    # (e.g. libunibreak, libdatrie, libthai with SUBDIRS) then aborts with
+    # `read jobs pipe: Bad file descriptor`. On old tools we let ninja do the
+    # parallelism via NINJAFLAGS=-jN and keep MAKEFLAGS clean.
+    MAKEFLAGS += $(if $(and $(USING_MAKE_4_4_OR_BETTER),$(USING_NINJA_1_13_OR_BETTER)),-j$(PARALLEL_JOBS),)
     NINJAFLAGS += $(if $(and $(USING_MAKE_4_4_OR_BETTER),$(USING_NINJA_1_13_OR_BETTER)),,-j$(PARALLEL_JOBS))
   endif
   ifneq (,$(PARALLEL_LOAD))
