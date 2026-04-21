@@ -35,9 +35,14 @@ list(APPEND CFG_CMD
     --enable-silent-rules
 )
 
-list(APPEND BUILD_CMD COMMAND make)
+# libdatrie's Makefile.am uses SUBDIRS, which triggers recursive $(MAKE). With
+# make 4.3 + stock ninja 1.10, MAKEFLAGS=-j<N> inherits from the top-level make
+# into ninja into this subprocess, and the sub-make aborts with
+# `read jobs pipe: Bad file descriptor`. Wipe jobserver-related env vars so
+# libdatrie's make starts its own fresh jobserver.
+list(APPEND BUILD_CMD COMMAND env MAKEFLAGS= MFLAGS= MAKELEVEL= make -j${PARALLEL_JOBS})
 
-list(APPEND INSTALL_CMD COMMAND make install)
+list(APPEND INSTALL_CMD COMMAND env MAKEFLAGS= MFLAGS= MAKELEVEL= make install)
 
 if(NOT MONOLIBTIC)
     set(LIB_SPEC datrie VERSION 1)
