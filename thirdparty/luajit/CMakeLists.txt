@@ -77,14 +77,9 @@ else()
     list(APPEND BUILD_ARGS TARGET_SONAME=${SONAME} INSTALL_SONAME=${SONAME})
 endif()
 
-# LuaJIT's recursive $(MAKE) inherits MAKEFLAGS/MFLAGS from the parent make,
-# which — via ninja's external_project subprocess env — carries a jobserver
-# `-j<N>` reference without the corresponding pipe FDs. The sub-make then aborts
-# with `read jobs pipe: Bad file descriptor`. Wrap invocations in `env` to wipe
-# those vars so LuaJIT's make bootstraps its own fresh jobserver.
-list(APPEND BUILD_CMD COMMAND env MAKEFLAGS= MFLAGS= MAKELEVEL= make -j${PARALLEL_JOBS} ${BUILD_ARGS} amalg)
+list(APPEND BUILD_CMD COMMAND make ${BUILD_ARGS} amalg)
 
-list(APPEND INSTALL_CMD COMMAND env MAKEFLAGS= MFLAGS= MAKELEVEL= make ${BUILD_ARGS} install PREFIX=${STAGING_DIR})
+list(APPEND INSTALL_CMD COMMAND make ${BUILD_ARGS} install PREFIX=${STAGING_DIR})
 
 if(NOT SKIP_LUAJIT_BIN)
     append_binary_install_command(INSTALL_CMD ${STAGING_DIR}/bin/luajit)
