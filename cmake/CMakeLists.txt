@@ -175,6 +175,10 @@ endif()
 declare_project(thirdparty/brotli EXCLUDE_FROM_ALL)
 
 # crengine
+set(CRENGINE_ORT_DEP)
+if(ANDROID)
+    set(CRENGINE_ORT_DEP onnxruntime)
+endif()
 declare_project(
     cmake/crengine
     DEPENDS
@@ -190,7 +194,7 @@ declare_project(
     lunasvg
     md4c
     nanosvg
-    onnxruntime
+    ${CRENGINE_ORT_DEP}
     utf8proc
     xxhash
     zlib
@@ -333,7 +337,9 @@ declare_project(thirdparty/libunibreak EXCLUDE_FROM_ALL)
 # ONNX Runtime Mobile (Thai fork: CNN-based word segmentation, primary)
 # Prebuilt .aar from Microsoft Maven, arm64-v8a only. crengine links it
 # for the Deepcut path in thaibreak.cpp; libthai remains as the fallback.
-declare_project(thirdparty/onnxruntime EXCLUDE_FROM_ALL)
+if(ANDROID)
+    declare_project(thirdparty/onnxruntime EXCLUDE_FROM_ALL)
+endif()
 
 # libwebp
 declare_project(thirdparty/libwebp)

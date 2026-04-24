@@ -22,6 +22,11 @@
 # a zip with files at the top level — headers/, jni/, … — which trips that
 # assumption. Instead we download + extract manually in CONFIGURE.
 
+if(NOT ANDROID)
+    # This project only ships an Android arm64 prebuilt; skip on other platforms.
+    return()
+endif()
+
 set(ORT_VERSION 1.17.3)
 set(ORT_MD5 5c348ac30dfdd22a08e0902e106e2ca3)
 set(ORT_URL https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-mobile/${ORT_VERSION}/onnxruntime-mobile-${ORT_VERSION}.aar)
