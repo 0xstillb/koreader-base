@@ -44,6 +44,9 @@ target_link_libraries(
     freetype2::freetype
     harfbuzz::harfbuzz
     libunibreak::unibreak
+    libthai::thai
+    libdatrie::datrie
+    $<$<BOOL:${ANDROID}>:onnxruntime::onnxruntime>
     fribidi::fribidi
     libjpeg-turbo::jpeg
     libpng::png16
@@ -133,8 +136,22 @@ endif()
 declare_dependency(libressl::crypto MONOLIBTIC crypto LIBRARIES ${CRYPTO_LIBS})
 declare_dependency(libressl::ssl MONOLIBTIC ssl LIBRARIES ${SSL_LIBS})
 
+# libdatrie (Thai fork: dependency of libthai)
+declare_dependency(libdatrie::datrie MONOLIBTIC datrie)
+
+# libthai (Thai fork: dictionary-based word segmentation — fallback)
+declare_dependency(libthai::thai MONOLIBTIC thai STATIC datrie)
+
 # libunibreak
 declare_dependency(libunibreak::unibreak MONOLIBTIC unibreak)
+
+# ONNX Runtime Mobile (Thai fork: CNN-based segmentation — primary path)
+# Shared even under MONOLIBTIC: the prebuilt .aar only ships a .so, and
+# Android's APK packaging handles the separate lib inside jni/arm64-v8a/.
+if(ANDROID)
+    declare_dependency(onnxruntime::onnxruntime SHARED onnxruntime
+        INCLUDES onnxruntime)
+endif()
 
 # libwebp
 declare_dependency(libwebp::webpdemux MONOLIBTIC webp webpdemux)

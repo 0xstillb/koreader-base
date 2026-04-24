@@ -175,19 +175,26 @@ endif()
 declare_project(thirdparty/brotli EXCLUDE_FROM_ALL)
 
 # crengine
+set(CRENGINE_ORT_DEP)
+if(ANDROID)
+    set(CRENGINE_ORT_DEP onnxruntime)
+endif()
 declare_project(
     cmake/crengine
     DEPENDS
     freetype2
     fribidi
     harfbuzz
+    libdatrie
     libjpeg-turbo
     libpng
+    libthai
     libunibreak
     libwebp
     lunasvg
     md4c
     nanosvg
+    ${CRENGINE_ORT_DEP}
     utf8proc
     xxhash
     zlib
@@ -318,8 +325,21 @@ declare_project(thirdparty/libpng DEPENDS zlib EXCLUDE_FROM_ALL)
 # NOTE: `EXCLUDE_FROM_ALL` is not used because `ffi/crypto` needs `libcrypto`.
 declare_project(thirdparty/libressl)
 
+# libdatrie (libthai's sole dependency, Thai fork)
+declare_project(thirdparty/libdatrie EXCLUDE_FROM_ALL)
+
+# libthai (Thai fork: dictionary-based word segmentation for crengine, fallback)
+declare_project(thirdparty/libthai DEPENDS libdatrie EXCLUDE_FROM_ALL)
+
 # libunibreak
 declare_project(thirdparty/libunibreak EXCLUDE_FROM_ALL)
+
+# ONNX Runtime Mobile (Thai fork: CNN-based word segmentation, primary)
+# Prebuilt .aar from Microsoft Maven, arm64-v8a only. crengine links it
+# for the Deepcut path in thaibreak.cpp; libthai remains as the fallback.
+if(ANDROID)
+    declare_project(thirdparty/onnxruntime EXCLUDE_FROM_ALL)
+endif()
 
 # libwebp
 declare_project(thirdparty/libwebp)
