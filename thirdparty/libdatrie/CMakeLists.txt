@@ -29,8 +29,8 @@ append_autotools_vars(CFG_CMD)
 list(APPEND CFG_CMD
     ac_cv_func_iconv_open=yes
     ${SOURCE_DIR}/configure --host=${CHOST} --prefix=${STAGING_DIR}
-    --disable-$<IF:$<BOOL:${MONOLIBTIC}>,shared,static>
-    --enable-$<IF:$<BOOL:${MONOLIBTIC}>,static,shared>
+    --enable-static
+    --enable-shared
     --disable-doxygen-docs
     --enable-silent-rules
 )

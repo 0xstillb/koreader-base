@@ -15,8 +15,8 @@ append_autotools_vars(CFG_CMD)
 list(APPEND CFG_CMD
     PKG_CONFIG_PATH=${STAGING_DIR}/lib/pkgconfig:$ENV{PKG_CONFIG_PATH}
     ${SOURCE_DIR}/configure --host=${CHOST} --prefix=${STAGING_DIR}
-    --disable-$<IF:$<BOOL:${MONOLIBTIC}>,shared,static>
-    --enable-$<IF:$<BOOL:${MONOLIBTIC}>,static,shared>
+    --enable-static
+    --enable-shared
     --disable-doxygen-docs
     --disable-dict
     --enable-silent-rules
