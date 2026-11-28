@@ -271,8 +271,8 @@ else ifneq (,$(ANDROID))
       # separately so the rest of the build is still checked at the app's API.
       BINCHECK_BINARIES = $(filter-out $(OUTPUT_DIR)/libs,$(BINARY_PATHS)) \
         $(filter-out $(BINCHECK_ONNX),$(wildcard $(OUTPUT_DIR)/libs/*))
-      BINCHECK_ONNX_LD_PATH = $(OUTPUT_DIR)/libs \
-        $(call sysroot_libdir,libc.so,$(ANDROID_TOOLCHAIN)/bin/armv7a-linux-androideabi21-clang)
+      BINCHECK_ONNX_SYSROOT ?= $(call sysroot_libdir,libc.so,$(ANDROID_TOOLCHAIN)/bin/armv7a-linux-androideabi21-clang)
+      BINCHECK_ONNX_LD_PATH = $(OUTPUT_DIR)/libs $(BINCHECK_ONNX_SYSROOT)
     endif
   endif
 else
