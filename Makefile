@@ -230,6 +230,7 @@ ifneq (,$(filter bincheck,$(MAKECMDGOALS)))
 
 BINCHECK_DEPS :=
 BINCHECK_LD_PATH :=
+BINCHECK_BINARIES = $(BINARY_PATHS)
 
 # Preload.
 ifeq (,$(USE_LUAJIT_LIB))
@@ -253,7 +254,7 @@ BINCHECK_LD_PATH += $(STAGING_DIR)/bincheck $(OUTPUT_DIR)/libs
 # Sysroot.
 define sysroot_libdir
   $(dir $(abspath $(or
-    $(filter /%,$(shell $(CC) -print-file-name=$1)),
+    $(filter /%,$(shell $(CC) $2 -print-file-name=$1)),
     $(error could not find library directory for `$1`))))
 endef
 ifneq (,$(EMULATE_READER))
@@ -263,13 +264,28 @@ ifneq (,$(EMULATE_READER))
 else ifneq (,$(ANDROID))
   BINCHECK_LD_PATH += $(call sysroot_libdir,libc.so)
   BINCHECK_LD_PATH += $(call sysroot_libdir,libc++_shared.so)
+  ifeq ($(ANDROID_ARCH),arm)
+    BINCHECK_ONNX := $(wildcard $(OUTPUT_DIR)/libs/libonnxruntime.so)
+    ifneq (,$(BINCHECK_ONNX))
+      # ONNX Runtime is loaded on demand and requires API 21. Check it
+      # separately so the rest of the build is still checked at the app's API.
+      BINCHECK_BINARIES = $(filter-out $(OUTPUT_DIR)/libs,$(BINARY_PATHS)) \
+        $(filter-out $(BINCHECK_ONNX),$(wildcard $(OUTPUT_DIR)/libs/*))
+      BINCHECK_ONNX_LD_PATH = $(OUTPUT_DIR)/libs $(call sysroot_libdir,libc.so,--target=armv7a-linux-androideabi21)
+    endif
+  endif
 else
   BINCHECK_LD_PATH += $(call sysroot_libdir,libc.so.6)
   BINCHECK_LD_PATH += $(call sysroot_libdir,libcrypt.so)
 endif
 
+define run_bincheck
+$(KOR_BASE)/utils/bincheck.py $(if $(GLIBC_VERSION_MAX),--glibc-version-max $(GLIBC_VERSION_MAX) )'$(subst $(empty) $(empty),:,$(strip $1))' $2
+endef
+
 bincheck: $(BINCHECK_DEPS)
-	$(KOR_BASE)/utils/bincheck.py $(if $(GLIBC_VERSION_MAX),--glibc-version-max $(GLIBC_VERSION_MAX) )'$(subst $(empty) $(empty),:,$(strip $(BINCHECK_LD_PATH)))' $(BINARY_PATHS)
+	$(call run_bincheck,$(BINCHECK_LD_PATH),$(BINCHECK_BINARIES))
+	$(if $(BINCHECK_ONNX),$(call run_bincheck,$(BINCHECK_ONNX_LD_PATH),$(BINCHECK_ONNX)))
 
 endif
 
