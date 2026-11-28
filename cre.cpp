@@ -885,6 +885,20 @@ static int getPartialRerenderingsCount(lua_State *L) {
 	}
 	return 0;
 }
+static int setInitialPartialRendering(lua_State *L) {
+	// To be called after loading, before rendering: if a full rendering is needed, only render
+	// the DocFragment containing xpointer (or the first one if none), estimate the height of
+	// the others, and enable partial rerendering (they will be rendered when drawn).
+	CreDocument *doc = (CreDocument*) luaL_checkudata(L, 1, "credocument");
+	bool enable = lua_toboolean(L, 2);
+	int min_text_size = luaL_optint(L, 3, 0);
+	const char *xpointer_str = luaL_optstring(L, 4, "");
+	if (doc->dom_doc && doc->text_view->getDocFormat() == doc_format_epub) {
+		doc->dom_doc->setInitialPartialRendering(enable, min_text_size, lString32(xpointer_str));
+	}
+	return 0;
+}
+
 static int isRerenderingDelayed(lua_State *L) {
 	CreDocument *doc = (CreDocument*) luaL_checkudata(L, 1, "credocument");
 	if (doc->dom_doc) {
@@ -957,6 +971,8 @@ static int getPageFromXPointer(lua_State *L) {
 				}
 			}
 		}
+		// After an initial partial rendering, render the destination fragment before using its position.
+		doc->dom_doc->ensureRenderedForPosition(xp.getNode());
 		page = doc->text_view->getBookmarkPage(xp) + 1;
 	}
 
@@ -986,6 +1002,7 @@ static int getPosFromXPointer(lua_State *L) {
 				}
 			}
 		}
+		doc->dom_doc->ensureRenderedForPosition(xp.getNode());
 		lvPoint pt = xp.toPoint(true); // extended=true, for better accuracy
 		if (pt.y > 0) {
 			y = pt.y;
@@ -4461,6 +4478,7 @@ static const struct luaL_Reg credocument_meth[] = {
     {"isPartialRerenderingEnabled", isPartialRerenderingEnabled},
     {"enablePartialRerendering", enablePartialRerendering},
     {"getPartialRerenderingsCount", getPartialRerenderingsCount},
+    {"setInitialPartialRendering", setInitialPartialRendering},
     {"isRerenderingDelayed", isRerenderingDelayed},
     {"getPages", getPages},
     {"getCurrentPage", getCurrentPage},
