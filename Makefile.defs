@@ -959,6 +959,7 @@ set(KEEP_DEBUG         $(and $(filter -g%,$(BASE_CFLAGS)),1))
 
 # Platform flags.
 set(ANDROID        $(ANDROID))
+set(ANDROID_ARCH   $(ANDROID_ARCH))
 set(BOOKEEN        $(BOOKEEN))
 set(CERVANTES      $(CERVANTES))
 set(KINDLE         $(KINDLE))

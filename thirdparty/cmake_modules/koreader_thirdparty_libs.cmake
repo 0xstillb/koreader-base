@@ -57,6 +57,9 @@ target_link_libraries(
     zstd::zstd
 )
 target_include_directories(_crengine__crengine INTERFACE ${OUTPUT_DIR}/thirdparty/crengine/build ${THIRDPARTY_DIR}/kpvcrlib/crengine/crengine/include)
+if(THAI_DEEPCUT_ABI)
+    target_link_libraries(_crengine__crengine INTERFACE dl)
+endif()
 
 # czmq
 set(LIBRARIES)
