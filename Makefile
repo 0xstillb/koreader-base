@@ -254,8 +254,8 @@ BINCHECK_LD_PATH += $(STAGING_DIR)/bincheck $(OUTPUT_DIR)/libs
 # Sysroot.
 define sysroot_libdir
   $(dir $(abspath $(or
-    $(filter /%,$(shell $(CC) $2 -print-file-name=$1)),
-    $(error could not find library directory for `$1`))))
+    $(filter /%,$(shell $(or $2,$(CC)) -print-file-name=$1)),
+    $(error could not find library directory for `$1` with `$(or $2,$(CC))`))))
 endef
 ifneq (,$(EMULATE_READER))
   ifeq (,$(DARWIN))
@@ -271,7 +271,8 @@ else ifneq (,$(ANDROID))
       # separately so the rest of the build is still checked at the app's API.
       BINCHECK_BINARIES = $(filter-out $(OUTPUT_DIR)/libs,$(BINARY_PATHS)) \
         $(filter-out $(BINCHECK_ONNX),$(wildcard $(OUTPUT_DIR)/libs/*))
-      BINCHECK_ONNX_LD_PATH = $(OUTPUT_DIR)/libs $(call sysroot_libdir,libc.so,--target=armv7a-linux-androideabi21)
+      BINCHECK_ONNX_LD_PATH = $(OUTPUT_DIR)/libs \
+        $(call sysroot_libdir,libc.so,$(ANDROID_TOOLCHAIN)/bin/armv7a-linux-androideabi21-clang)
     endif
   endif
 else
