@@ -4,14 +4,55 @@ local inkview = ffi.load("inkview")
 
 require("ffi/linux_fb_h")
 
-local framebuffer = {
+local uint8pt_rodata = ffi.typeof("const uint8_t*")
 
+local framebuffer = {
+    panel_has_color = true,
 }
 
 local function _getPhysicalRect(fb, x, y, w, h)
     local bb = fb.full_bb or fb.bb
     x, y, w, h = bb:getBoundedRect(x, y, w, h)
     return bb:getPhysicalRect(x, y, w, h)
+end
+
+local function _hasColorInPhysicalRect(bb, px, py, pw, ph)
+    if not bb or pw <= 0 or ph <= 0 then
+        return false
+    end
+    local bpp = bb:getBytesPerPixel()
+    if bpp == 3 or bpp == 4 then
+        local base = ffi.cast(uint8pt_rodata, bb.data)
+        local stride = tonumber(bb.stride)
+        local row_start = py * stride + px * bpp
+        local row_span = (pw - 1) * bpp
+        for _ = 1, ph do
+            for idx = row_start, row_start + row_span, bpp do
+                local r = base[idx]
+                if r ~= base[idx + 1] or r ~= base[idx + 2] then
+                    return true
+                end
+            end
+            row_start = row_start + stride
+        end
+    end
+    return false
+end
+
+local function _shouldUseColorRefresh(fb, px, py, pw, ph)
+    local bb = fb.full_bb or fb.bb
+    local rect_has_color = _hasColorInPhysicalRect(bb, px, py, pw, ph)
+    local is_page_sized = (pw * ph) >= (bb.w * bb.h * 0.5)
+
+    local use_color = fb.panel_has_color or rect_has_color
+
+    if is_page_sized then
+        fb.panel_has_color = rect_has_color
+    elseif rect_has_color then
+        fb.panel_has_color = true
+    end
+
+    return use_color, rect_has_color
 end
 
 local function _adjustAreaColours(fb)
@@ -22,45 +63,59 @@ local function _adjustAreaColours(fb)
     end
 end
 
-local function _updatePartial(fb, x, y, w, h, dither, hq)
-    -- Use "hq" argument to trigger high quality refresh for color Pocketbook devices.
+local function _updatePartial(fb, x, y, w, h, dither)
     x, y, w, h = _getPhysicalRect(fb, x, y, w, h)
 
     fb.debug("refresh: inkview partial", x, y, w, h, dither)
 
-    if dither then
-        _adjustAreaColours(fb)
+    if fb.device.hasColorScreen() then
+        local use_color, rect_has_color = _shouldUseColorRefresh(fb, x, y, w, h)
+        if use_color then
+            dither = rect_has_color
+            if dither then
+                -- inkview.adjustAreaDefault updates buffer in-place, with additional refreshes mangling content.
+                -- We need to restore the original buffer to make sure it won't be adjusted twice.
+                fb:saveCurrentBB()
+                _adjustAreaColours(fb)
+            end
+            inkview.PartialUpdateHQ(x, y, w, h)
+            if dither then
+                fb:restoreFromSavedBB()
+            end
+            return
+        end
     end
 
-    if fb.device.hasColorScreen() and hq then
-        inkview.PartialUpdateHQ(x, y, w, h)
-    else
-        inkview.PartialUpdate(x, y, w, h)
-    end
+    inkview.PartialUpdate(x, y, w, h)
 end
 
 local function _updateFull(fb, x, y, w, h, dither)
     fb.debug("refresh: inkview full", x, y, w, h, dither)
 
-    if dither then
-        _adjustAreaColours(fb)
+    if fb.device.hasColorScreen() then
+        local bb = fb.full_bb or fb.bb
+        local use_color, rect_has_color = _shouldUseColorRefresh(fb, 0, 0, bb.w, bb.h)
+        if use_color then
+            dither = rect_has_color
+            if dither then
+                fb:saveCurrentBB()
+                _adjustAreaColours(fb)
+            end
+            inkview.FullUpdateHQ()
+            if dither then
+                fb:restoreFromSavedBB()
+            end
+            return
+        end
     end
 
-    if fb.device.hasColorScreen() then
-        inkview.FullUpdateHQ()
-    else
-        inkview.FullUpdate()
-    end
+    inkview.FullUpdate()
 end
 
 local function _updateFast(fb, x, y, w, h, dither)
     x, y, w, h = _getPhysicalRect(fb, x, y, w, h)
 
     fb.debug("refresh: inkview fast", x, y, w, h, dither)
-
-    if dither then
-        _adjustAreaColours(fb)
-    end
 
     inkview.DynamicUpdate(x, y, w, h)
 end
@@ -127,19 +182,19 @@ end
 --[[ framebuffer API ]]--
 
 function framebuffer:refreshPartialImp(x, y, w, h, dither)
-    _updatePartial(self, x, y, w, h, dither, false)
+    _updatePartial(self, x, y, w, h, dither)
 end
 
 function framebuffer:refreshFlashPartialImp(x, y, w, h, dither)
-    _updatePartial(self, x, y, w, h, dither, true)
+    _updatePartial(self, x, y, w, h, dither)
 end
 
 function framebuffer:refreshUIImp(x, y, w, h, dither)
-    _updatePartial(self, x, y, w, h, dither, false)
+    _updatePartial(self, x, y, w, h, dither)
 end
 
 function framebuffer:refreshFlashUIImp(x, y, w, h, dither)
-    _updatePartial(self, x, y, w, h, dither, true)
+    _updatePartial(self, x, y, w, h, dither)
 end
 
 function framebuffer:refreshFullImp(x, y, w, h, dither)

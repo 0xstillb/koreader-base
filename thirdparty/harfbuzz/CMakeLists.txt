@@ -18,6 +18,7 @@ list(APPEND PATCH_CMD COMMAND ${ISED} "/^#line/d"
 list(APPEND CFG_CMD COMMAND
     ${MESON_SETUP} --default-library=$<IF:$<BOOL:${MONOLIBTIC}>,static,shared>
     -Dfreetype=enabled
+    -Dgpu=disabled
     -Draster=disabled
     -Dsubset=disabled
     -Dtests=disabled
@@ -28,13 +29,19 @@ list(APPEND CFG_CMD COMMAND
 
 set(DEFINES
     HB_DISABLE_DEPRECATED
+    HB_NO_BEYOND_64K
     HB_NO_BUFFER_MESSAGE
     HB_NO_BUFFER_SERIALIZE
+    HB_NO_BUFFER_VERIFY
     HB_NO_COLOR
+    HB_NO_CUBIC_GLYF
     HB_NO_LAYOUT_COLLECT_GLYPHS
+    HB_NO_LAYOUT_FEATURE_PARAMS
     HB_NO_LAYOUT_RARELY_USED
     HB_NO_LAYOUT_UNUSED
     HB_NO_META
+    HB_NO_OT_FETCH
+    HB_NO_OT_FONT_GLYPH_NAMES
     HB_NO_PAINT
     HB_NO_STYLE
     HB_NO_VAR_COMPOSITES
@@ -63,8 +70,8 @@ if(NOT MONOLIBTIC)
 endif()
 
 external_project(
-    DOWNLOAD URL de595664aa7213f408d417ea16e8a6be
-    https://github.com/harfbuzz/harfbuzz/releases/download/13.2.1/harfbuzz-13.2.1.tar.xz
+    DOWNLOAD URL d1db673e83e8b7e31f87e743b5eaa3eb
+    https://github.com/harfbuzz/harfbuzz/releases/download/15.2.0/harfbuzz-15.2.0.tar.xz
     PATCH_FILES ${PATCH_FILES}
     PATCH_COMMAND ${PATCH_CMD}
     CONFIGURE_COMMAND ${CFG_CMD}

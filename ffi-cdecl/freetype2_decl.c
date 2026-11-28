@@ -1,4 +1,5 @@
 #include <freetype/freetype.h>
+#include <freetype/ftmm.h>
 #include <freetype/ftmodapi.h>
 #include <freetype/ftoutln.h>
 #include <freetype/ftsizes.h>
@@ -7,8 +8,6 @@
 #include <freetype/ttnameid.h>
 #include <freetype/tttables.h>
 #include <freetype/tttags.h>
-
-#include "ffi-cdecl.h"
 
 // Constants.
 cdecl_const(FT_FACE_FLAG_EXTERNAL_STREAM)
@@ -51,16 +50,20 @@ cdecl_const(FT_STYLE_FLAG_BOLD)
 cdecl_const(FT_STYLE_FLAG_ITALIC)
 
 // Basic types.
-cdecl_type(FT_String)
 cdecl_type(FT_Byte)
-cdecl_type(FT_UShort)
-cdecl_type(FT_Short)
-cdecl_type(FT_Int)
-cdecl_type(FT_UInt)
-cdecl_type(FT_Long)
-cdecl_type(FT_ULong)
+cdecl_type(FT_Char)
 cdecl_type(FT_Error)
+cdecl_type(FT_Fixed)
+cdecl_type(FT_Int)
+cdecl_type(FT_Int32)
+cdecl_type(FT_Long)
 cdecl_type(FT_Pos)
+cdecl_type(FT_Short)
+cdecl_type(FT_String)
+cdecl_type(FT_UInt)
+cdecl_type(FT_UInt32)
+cdecl_type(FT_ULong)
+cdecl_type(FT_UShort)
 
 // Enums.
 cdecl_type(FT_Encoding)
@@ -71,6 +74,9 @@ cdecl_type(FT_Render_Mode)
 cdecl_enum(FT_Render_Mode_)
 cdecl_type(FT_Sfnt_Tag)
 cdecl_enum(FT_Sfnt_Tag_)
+
+// Function pointers.
+cdecl_type(FT_Generic_Finalizer)
 
 // Opaque (pointer) types.
 cdecl_type(FT_BBox)
@@ -86,6 +92,7 @@ cdecl_type(FT_Glyph_Metrics)
 cdecl_type(FT_Library)
 cdecl_type(FT_List)
 cdecl_type(FT_ListNode)
+cdecl_type(FT_ListRec)
 cdecl_type(FT_Memory)
 cdecl_type(FT_Outline)
 cdecl_type(FT_Size)
@@ -95,6 +102,9 @@ cdecl_type(FT_Slot_Internal)
 cdecl_type(FT_Stream)
 cdecl_type(FT_SubGlyph)
 cdecl_type(FT_Vector)
+cdecl_type(FT_Var_Axis)
+cdecl_type(FT_Var_Named_Style)
+cdecl_type(FT_MM_Var)
 cdecl_type(TT_OS2)
 
 cdecl_struct(FT_BBox_)
@@ -110,6 +120,9 @@ cdecl_struct(FT_Size_Metrics_)
 cdecl_struct(FT_SizeRec_)
 cdecl_struct(FT_FaceRec_)
 cdecl_struct(TT_OS2_)
+cdecl_struct(FT_Var_Axis_)
+cdecl_struct(FT_Var_Named_Style_)
+cdecl_struct(FT_MM_Var_)
 
 cdecl_func(FT_Done_Library)
 cdecl_func(FT_Init_FreeType)
@@ -140,3 +153,7 @@ cdecl_func(FT_Outline_Embolden)
 cdecl_func(FT_Outline_Translate)
 
 cdecl_func(FT_Get_Sfnt_Table)
+
+cdecl_func(FT_Get_MM_Var)
+cdecl_func(FT_Done_MM_Var)
+cdecl_func(FT_Set_Var_Design_Coordinates)

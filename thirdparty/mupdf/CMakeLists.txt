@@ -19,8 +19,12 @@ list(APPEND PATCH_FILES
     relink_on_xlibs_change.patch
     # Fix symbols visiblity.
     visibility.patch
-    # Expand list of supported CSS color names.
-    css_color_names.patch
+    # Fix build when getentropy is not available (glibc < 2.25).
+    fix_build_without_getentropy.patch
+    # Set SVG default font size
+    svg_font_size.patch
+    # Open font files from @font-face css rules
+    font_face.patch
 )
 
 # Remove unnecessary vendored thirdparty libraries.
@@ -32,7 +36,9 @@ list(APPEND PATCH_CMD COMMAND rm -rf
     thirdparty/harfbuzz
     thirdparty/leptonica
     thirdparty/libjpeg
-    thirdparty/mujs
+    # NOTE: We need to keep the mujs source around even though support is
+    # disabled because `regexp.c` is directly included by `fitz/regexp.c`.
+    # thirdparty/mujs
     thirdparty/tesseract
     thirdparty/zint
     thirdparty/zlib
@@ -55,7 +61,15 @@ string(APPEND XCFLAGS
     # Disable a couple of things to save a small bit of space:
     # - builtin fonts
     # - CMYK plotter only 100 kB
+    # - hyphenation (~700 kB)
+    # - formats already supported by crengine: Markdown
+    # - miscellaneous output formats: DOCX, OCR, ODT
     " -DNOBUILTINFONT"
+    " -DFZ_ENABLE_DOCX_OUTPUT=0"
+    " -DFZ_ENABLE_HYPHEN=0"
+    " -DFZ_ENABLE_MD=0"
+    " -DFZ_ENABLE_OCR_OUTPUT=0"
+    " -DFZ_ENABLE_ODT_OUTPUT=0"
     " -DFZ_PLOTTERS_CMYK=0"
     " -DHAVE_LIBAES=1"
     " -DHAVE_LIBARCHIVE=1"
@@ -81,6 +95,7 @@ set(MAKE_CMD
     brotli=no
     mujs=no
     tesseract=no
+    USE_CMARK_GFM=no
     # Disable some vendored libraries:
     # - curl
     USE_SYSTEM_CURL=yes
@@ -119,9 +134,9 @@ list(APPEND BUILD_CMD COMMAND ${MAKE_CMD} libs)
 list(APPEND INSTALL_CMD COMMAND ${MAKE_CMD} DESTDIR=${STAGING_DIR} prefix=/ install-libs)
 
 external_project(
-    DOWNLOAD URL f5a19249a6ca3e04e62fc64d60ded8e2
-    https://github.com/ArtifexSoftware/mupdf-downloads/releases/download/1.26.12/mupdf-1.26.12-source.tar.lz
-    https://mupdf.com/downloads/archive/mupdf-1.26.12-source.tar.lz
+    DOWNLOAD URL 93158ed50048483ab007c8c68c67e309
+    https://github.com/ArtifexSoftware/mupdf-downloads/releases/download/1.28.6/mupdf-1.28.6-source.tar.lz
+    https://mupdf.com/downloads/archive/mupdf-1.28.6-source.tar.lz
     PATCH_FILES ${PATCH_FILES}
     PATCH_COMMAND ${PATCH_CMD}
     BUILD_COMMAND ${BUILD_CMD}

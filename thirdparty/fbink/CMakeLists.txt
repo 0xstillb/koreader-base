@@ -59,7 +59,7 @@ else()
 endif()
 
 external_project(
-    DOWNLOAD GIT 92e127008145b2a22fba7c59815d810d716310dd
+    DOWNLOAD GIT ded92fa510c957e0157c92ae83bd5c51af710c05
     https://github.com/NiLuJe/FBInk.git
     BUILD_COMMAND ${BUILD_CMD}
     INSTALL_COMMAND ${INSTALL_CMD}

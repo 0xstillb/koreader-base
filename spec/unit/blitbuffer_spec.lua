@@ -3,6 +3,96 @@ require("ffi_wrapper")
 local Blitbuffer = require("ffi/blitbuffer")
 
 describe("Blitbuffer unit tests", function()
+    describe("Saturation transform", function()
+        it("should preserve neutral saturation exactly", function()
+            local bb = Blitbuffer.new(1, 1, Blitbuffer.TYPE_BBRGB24)
+            bb:setPixel(0, 0, Blitbuffer.ColorRGB24(0x80, 0x40, 0x20))
+            local original = bb:getPixel(0, 0)
+            bb:adjustSaturation(1.0)
+            assert.are.same(original, bb:getPixel(0, 0))
+        end)
+
+        it("should desaturate and saturate color pixels", function()
+            local bb = Blitbuffer.new(1, 1, Blitbuffer.TYPE_BBRGB32)
+            local original = Blitbuffer.ColorRGB32(0xE0, 0x40, 0x20, 0x7F)
+            bb:setPixel(0, 0, original)
+            local original_spread = math.max(original.r, original.g, original.b) - math.min(original.r, original.g, original.b)
+
+            bb:adjustSaturation(0.2)
+            local desaturated = bb:getPixel(0, 0)
+            local desaturated_spread = math.max(desaturated.r, desaturated.g, desaturated.b) - math.min(desaturated.r, desaturated.g, desaturated.b)
+            assert.is_true(desaturated_spread < original_spread)
+            assert.are.equal(original.alpha, desaturated.alpha)
+
+            bb:setPixel(0, 0, original)
+            bb:adjustSaturation(2.0)
+            local saturated = bb:getPixel(0, 0)
+            local saturated_spread = math.max(saturated.r, saturated.g, saturated.b) - math.min(saturated.r, saturated.g, saturated.b)
+            assert.is_true(saturated_spread > original_spread)
+            assert.are.equal(original.alpha, saturated.alpha)
+        end)
+
+        it("should ignore grayscale buffers", function()
+            local bb = Blitbuffer.new(1, 1, Blitbuffer.TYPE_BB8)
+            bb:fill(Blitbuffer.Color8(0xAA))
+            bb:adjustSaturation(0.2)
+            assert.are.equal(0xAA, bb:getPixel(0, 0).a)
+        end)
+
+        it("should work correctly on rotated buffers", function()
+            local width, height = 4, 8
+            local original_color = Blitbuffer.ColorRGB32(0xE0, 0x40, 0x20, 0xFF)
+            local original_spread = math.max(original_color.r, original_color.g, original_color.b)
+                                  - math.min(original_color.r, original_color.g, original_color.b)
+
+            for rotation = 0, 3 do
+                local bb = Blitbuffer.new(width, height, Blitbuffer.TYPE_BBRGB32)
+                bb:setRotation(rotation)
+
+                local w = rotation % 2 == 1 and height or width
+                local h = rotation % 2 == 1 and width or height
+
+                for y = 0, h - 1 do
+                    for x = 0, w - 1 do
+                        bb:setPixel(x, y, original_color)
+                    end
+                end
+
+                bb:adjustSaturation(0.2)
+
+                for y = 0, h - 1 do
+                    for x = 0, w - 1 do
+                        local px = bb:getPixel(x, y)
+                        local spread = math.max(px.r, px.g, px.b)
+                                     - math.min(px.r, px.g, px.b)
+                        assert.is_true(spread < original_spread,
+                            string.format("rotation=%d pixel(%d,%d) spread %d not < %d",
+                                          rotation, x, y, spread, original_spread))
+                    end
+                end
+
+                for y = 0, h - 1 do
+                    for x = 0, w - 1 do
+                        bb:setPixel(x, y, original_color)
+                    end
+                end
+
+                bb:adjustSaturation(2.0)
+
+                for y = 0, h - 1 do
+                    for x = 0, w - 1 do
+                        local px = bb:getPixel(x, y)
+                        local spread = math.max(px.r, px.g, px.b)
+                                     - math.min(px.r, px.g, px.b)
+                        assert.is_true(spread > original_spread,
+                            string.format("rotation=%d pixel(%d,%d) spread %d not > %d",
+                                          rotation, x, y, spread, original_spread))
+                    end
+                end
+            end
+        end)
+    end)
+
     describe("Color conversion", function()
         -- 0xFF = 0b11111111
         -- 0xAA = 0b10101010
@@ -287,6 +377,15 @@ describe("Blitbuffer unit tests", function()
             assert.are.equals(bb:getPixel(test_x, test_y)['a'], new_c['a'])
         end)
 
+        it("should paint a large anti-aliased rounded corner", function()
+            local bb = Blitbuffer.new(256, 256, Blitbuffer.TYPE_BB8)
+            bb:fill(Blitbuffer.Color8(0xFF))
+
+            bb:paintRoundedCorner(31, 31, 137, 137, 4, 68, Blitbuffer.Color8(0), true)
+
+            assert.are.equal(0, bb:getPixel(31, 99).a)
+        end)
+
         it("should do color comparison correctly", function()
             assert.True(Blitbuffer.Color4(122) == Blitbuffer.Color4(122))
             assert.True(Blitbuffer.Color4L(122) == Blitbuffer.Color4L(122))
@@ -417,6 +516,192 @@ describe("Blitbuffer unit tests", function()
                     end
                 end
             end
+        end)
+    end)
+    describe("blitFrom with exactly one inverted buffer", function()
+        it("should invert BB8 pixels", function()
+            local src = Blitbuffer.new(4, 4, Blitbuffer.TYPE_BB8)
+            src:setPixel(1, 2, Blitbuffer.Color8(0x30))
+            local dst = Blitbuffer.new(4, 4, Blitbuffer.TYPE_BB8)
+            dst:setInverse(1)
+            dst:blitFrom(src)
+            dst:setInverse(0)
+            assert.are.equal(0xCF, dst:getPixel(1, 2).a)
+            assert.are.equal(0xFF, dst:getPixel(0, 0).a)
+        end)
+
+        it("should invert BBRGB32 pixels and keep alpha", function()
+            local src = Blitbuffer.new(4, 4, Blitbuffer.TYPE_BBRGB32)
+            src:setPixel(1, 2, Blitbuffer.ColorRGB32(0x10, 0x20, 0x30, 0x80))
+            local dst = Blitbuffer.new(4, 4, Blitbuffer.TYPE_BBRGB32)
+            dst:setInverse(1)
+            dst:blitFrom(src)
+            dst:setInverse(0)
+            local c = dst:getPixel(1, 2)
+            assert.are.same({0xEF, 0xDF, 0xCF, 0x80}, {c.r, c.g, c.b, c.alpha})
+        end)
+
+        it("should handle an inverted source and a rotated destination", function()
+            local src = Blitbuffer.new(4, 4, Blitbuffer.TYPE_BB8)
+            src:setPixel(1, 2, Blitbuffer.Color8(0x30))
+            src:setInverse(1)
+            for rotation = 0, 3 do
+                local dst = Blitbuffer.new(4, 4, Blitbuffer.TYPE_BB8)
+                dst:setRotation(rotation)
+                dst:blitFrom(src)
+                assert.are.equal(0xCF, dst:getPixel(1, 2).a)
+                assert.are.equal(0xFF, dst:getPixel(0, 0).a)
+            end
+        end)
+
+        it("should invert every pixel of a padded destination", function()
+            local src = Blitbuffer.new(4, 2, Blitbuffer.TYPE_BB8)
+            local dst = Blitbuffer.new(4, 2, Blitbuffer.TYPE_BB8, nil, 6, 4)
+            dst:setInverse(1)
+            dst:blitFrom(src)
+            dst:setInverse(0)
+            for y = 0, 1 do
+                for x = 0, 3 do
+                    assert.are.equal(0xFF, dst:getPixel(x, y).a)
+                end
+            end
+        end)
+
+        it("should stay within a full-width viewport", function()
+            local src = Blitbuffer.new(4, 2, Blitbuffer.TYPE_BB8)
+            local dst = Blitbuffer.new(6, 4, Blitbuffer.TYPE_BB8)
+            local viewport = dst:viewport(0, 1, 4, 2)
+            viewport:setInverse(1)
+            viewport:blitFrom(src)
+            assert.are.equal(0xFF, dst:getPixel(3, 2).a)
+            assert.are.equal(0x00, dst:getPixel(4, 1).a)
+            assert.are.equal(0x00, dst:getPixel(0, 3).a)
+        end)
+        it("should invert BBRGB24 pixels in both directions (full and partial width)", function()
+            local orig_cbb = Blitbuffer:getUseCBB()
+            for _, use_cbb in ipairs({ orig_cbb, false }) do
+                Blitbuffer:setUseCBB(use_cbb)
+                for _, invert_src in ipairs({ false, true }) do
+                    -- Full-width blit
+                    local src = Blitbuffer.new(4, 4, Blitbuffer.TYPE_BBRGB24)
+                    src:setPixel(1, 2, Blitbuffer.ColorRGB24(0x10, 0x20, 0x30))
+                    src:setPixel(3, 2, Blitbuffer.ColorRGB24(0x40, 0x50, 0x60))
+                    local dst = Blitbuffer.new(4, 4, Blitbuffer.TYPE_BBRGB24)
+                    if invert_src then
+                        src:setInverse(1)
+                    else
+                        dst:setInverse(1)
+                    end
+                    dst:blitFrom(src)
+                    dst:setInverse(0)
+                    local c1 = dst:getPixel(1, 2)
+                    local c2 = dst:getPixel(3, 2)
+                    local c0 = dst:getPixel(0, 0)
+                    assert.are.same({0xEF, 0xDF, 0xCF}, {c1.r, c1.g, c1.b})
+                    assert.are.same({0xBF, 0xAF, 0x9F}, {c2.r, c2.g, c2.b})
+                    assert.are.same({0xFF, 0xFF, 0xFF}, {c0.r, c0.g, c0.b})
+
+                    -- Partial-width blit (checks all 3 bytes of the right-edge pixel)
+                    local p_src = Blitbuffer.new(4, 4, Blitbuffer.TYPE_BBRGB24)
+                    p_src:setPixel(1, 0, Blitbuffer.ColorRGB24(0x11, 0x22, 0x33))
+                    local p_dst = Blitbuffer.new(4, 4, Blitbuffer.TYPE_BBRGB24)
+                    if invert_src then
+                        p_src:setInverse(1)
+                    else
+                        p_dst:setInverse(1)
+                    end
+                    p_dst:blitFrom(p_src, 1, 1, 0, 0, 2, 2)
+                    p_dst:setInverse(0)
+                    local edge = p_dst:getPixel(2, 1)
+                    local inside = p_dst:getPixel(1, 1)
+                    local outside = p_dst:getPixel(3, 1)
+                    assert.are.same({0xEE, 0xDD, 0xCC}, {edge.r, edge.g, edge.b})
+                    assert.are.same({0xFF, 0xFF, 0xFF}, {inside.r, inside.g, inside.b})
+                    assert.are.same({0x00, 0x00, 0x00}, {outside.r, outside.g, outside.b})
+                end
+            end
+            Blitbuffer:setUseCBB(orig_cbb)
+        end)
+
+        it("should invert every BBRGB24 pixel of a padded destination", function()
+            local orig_cbb = Blitbuffer:getUseCBB()
+            for _, use_cbb in ipairs({ orig_cbb, false }) do
+                Blitbuffer:setUseCBB(use_cbb)
+                for _, invert_src in ipairs({ false, true }) do
+                    for _, padded_src in ipairs({ false, true }) do
+                        local src = padded_src and Blitbuffer.new(4, 2, Blitbuffer.TYPE_BBRGB24, nil, 15, 5)
+                            or Blitbuffer.new(4, 2, Blitbuffer.TYPE_BBRGB24)
+                        local dst = Blitbuffer.new(4, 2, Blitbuffer.TYPE_BBRGB24, nil, 15, 5)
+                        if invert_src then
+                            src:setInverse(1)
+                        else
+                            dst:setInverse(1)
+                        end
+                        dst:blitFrom(src)
+                        dst:setInverse(0)
+                        for y = 0, 1 do
+                            for x = 0, 3 do
+                                local c = dst:getPixel(x, y)
+                                assert.are.same({0xFF, 0xFF, 0xFF}, {c.r, c.g, c.b})
+                            end
+                        end
+                    end
+                end
+            end
+            Blitbuffer:setUseCBB(orig_cbb)
+        end)
+
+        it("should stay within a full-width BBRGB24 viewport (including 1px wide)", function()
+            local orig_cbb = Blitbuffer:getUseCBB()
+            for _, use_cbb in ipairs({ orig_cbb, false }) do
+                Blitbuffer:setUseCBB(use_cbb)
+                for _, invert_src in ipairs({ false, true }) do
+                    local src = Blitbuffer.new(4, 2, Blitbuffer.TYPE_BBRGB24)
+                    local dst = Blitbuffer.new(6, 4, Blitbuffer.TYPE_BBRGB24)
+                    local viewport = dst:viewport(0, 1, 4, 2)
+                    if invert_src then
+                        src:setInverse(1)
+                    else
+                        viewport:setInverse(1)
+                    end
+                    viewport:blitFrom(src)
+                    local inside = dst:getPixel(3, 2)
+                    local right_outside = dst:getPixel(4, 1)
+                    local bottom_outside = dst:getPixel(0, 3)
+                    assert.are.same({0xFF, 0xFF, 0xFF}, {inside.r, inside.g, inside.b})
+                    assert.are.same({0x00, 0x00, 0x00}, {right_outside.r, right_outside.g, right_outside.b})
+                    assert.are.same({0x00, 0x00, 0x00}, {bottom_outside.r, bottom_outside.g, bottom_outside.b})
+
+                    -- 1x2 viewport at the bottom-right corner (5, 2) of a 6x4 parent
+                    local src_1px = Blitbuffer.new(1, 2, Blitbuffer.TYPE_BBRGB24)
+                    local dst_1px = Blitbuffer.new(6, 4, Blitbuffer.TYPE_BBRGB24)
+                    local vp_1px = dst_1px:viewport(5, 2, 1, 2)
+                    if invert_src then
+                        src_1px:setInverse(1)
+                    else
+                        vp_1px:setInverse(1)
+                    end
+                    vp_1px:blitFrom(src_1px)
+                    local in_top = dst_1px:getPixel(5, 2)
+                    local in_bot = dst_1px:getPixel(5, 3)
+                    local neighbor_left = dst_1px:getPixel(4, 2)
+                    local neighbor_next_row = dst_1px:getPixel(0, 3)
+                    assert.are.same({0xFF, 0xFF, 0xFF}, {in_top.r, in_top.g, in_top.b})
+                    assert.are.same({0xFF, 0xFF, 0xFF}, {in_bot.r, in_bot.g, in_bot.b})
+                    assert.are.same({0x00, 0x00, 0x00}, {neighbor_left.r, neighbor_left.g, neighbor_left.b})
+                    assert.are.same({0x00, 0x00, 0x00}, {neighbor_next_row.r, neighbor_next_row.g, neighbor_next_row.b})
+                end
+
+                -- Also verify gray paintRectRGB32 on a narrower viewport does not overrun stride
+                local dst = Blitbuffer.new(6, 4, Blitbuffer.TYPE_BBRGB24)
+                local viewport = dst:viewport(0, 1, 4, 2)
+                viewport:paintRectRGB32(0, 0, 4, 2, Blitbuffer.ColorRGB32(0x77, 0x77, 0x77, 0xFF))
+                local inside_gray = dst:getPixel(3, 2)
+                local outside_gray = dst:getPixel(4, 1)
+                assert.are.same({0x77, 0x77, 0x77}, {inside_gray.r, inside_gray.g, inside_gray.b})
+                assert.are.same({0x00, 0x00, 0x00}, {outside_gray.r, outside_gray.g, outside_gray.b})
+            end
+            Blitbuffer:setUseCBB(orig_cbb)
         end)
     end)
 end)

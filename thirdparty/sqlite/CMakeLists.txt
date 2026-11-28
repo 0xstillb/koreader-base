@@ -12,10 +12,10 @@ if(NOT MONOLIBTIC)
 endif()
 
 external_project(
-    DOWNLOAD URL afe57fc17ef32ecc297034deaf70ef3a
-    https://www.sqlite.org/2026/sqlite-amalgamation-3510300.zip
-    https://www2.sqlite.org/2026/sqlite-amalgamation-3510300.zip
-    https://www3.sqlite.org/2026/sqlite-amalgamation-3510300.zip
+    DOWNLOAD URL 44b55a31f2d928521787bc48c6087937
+    https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip
+    https://www2.sqlite.org/2026/sqlite-amalgamation-3540100.zip
+    https://www3.sqlite.org/2026/sqlite-amalgamation-3540100.zip
     PATCH_OVERLAY overlay
     CMAKE_ARGS ${CMAKE_ARGS}
     BUILD_COMMAND ${BUILD_CMD}

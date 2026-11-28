@@ -12,6 +12,7 @@ list(APPEND CMAKE_ARGS
     -DBUILD_SHARED_LIBS=$<NOT:$<BOOL:${MONOLIBTIC}>>
     # Project options.
     -DENABLE_ACL=FALSE
+    -DENABLE_BSDXML=FALSE
     -DENABLE_BZip2=FALSE
     -DENABLE_CAT=FALSE
     -DENABLE_CNG=FALSE
@@ -21,7 +22,8 @@ list(APPEND CMAKE_ARGS
     -DENABLE_LIBB2=FALSE
     -DENABLE_LIBXML2=FALSE
     -DENABLE_LZ4=FALSE
-    -DENABLE_LZMA=$<BOOL:${ANDROID}>
+    -DENABLE_LZMA=$<NOT:$<OR:$<BOOL:${APPLE}>,$<BOOL:${EMULATE_READER}>>>
+    -DENABLE_MD=FALSE
     -DENABLE_OPENSSL=FALSE
     -DENABLE_PCRE2POSIX=FALSE
     -DENABLE_PCREPOSIX=FALSE
@@ -50,8 +52,8 @@ if(NOT MONOLIBTIC)
 endif()
 
 external_project(
-    DOWNLOAD URL cc93976c9b7db628a1b92a337a5def56
-    https://github.com/libarchive/libarchive/releases/download/v3.8.6/libarchive-3.8.6.tar.xz
+    DOWNLOAD URL 06cd808c8b79ec02fa580e305eede08f
+    https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.xz
     CMAKE_ARGS ${CMAKE_ARGS}
     PATCH_FILES ${PATCH_FILES}
     PATCH_COMMAND ${PATCH_CMD}
