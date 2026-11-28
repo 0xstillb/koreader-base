@@ -595,6 +595,17 @@ static int setIntProperty(lua_State *L) {
     return 0;
 }
 
+static int setPageMargins(lua_State *L) {
+    CreDocument *doc = (CreDocument*) luaL_checkudata(L, 1, "credocument");
+    CRPropRef props = LVCreatePropsContainer();
+    props->setInt(PROP_PAGE_MARGIN_LEFT, luaL_checkint(L, 2));
+    props->setInt(PROP_PAGE_MARGIN_TOP, luaL_checkint(L, 3));
+    props->setInt(PROP_PAGE_MARGIN_RIGHT, luaL_checkint(L, 4));
+    props->setInt(PROP_PAGE_MARGIN_BOTTOM, luaL_checkint(L, 5));
+    doc->text_view->propsApply(props);
+    return 0;
+}
+
 static int getStringProperty(lua_State *L) {
     CreDocument *doc = (CreDocument*) luaL_checkudata(L, 1, "credocument");
     const char *propName = luaL_checkstring(L, 2);
@@ -4515,6 +4526,7 @@ static const struct luaL_Reg credocument_meth[] = {
     {"compareXPointers", compareXPointers},
     /*--- set methods ---*/
     {"setIntProperty", setIntProperty},
+    {"setPageMargins", setPageMargins},
     {"setStringProperty", setStringProperty},
     {"setViewMode", setViewMode},
     {"setViewDimen", setViewDimen},
