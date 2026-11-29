@@ -264,17 +264,6 @@ ifneq (,$(EMULATE_READER))
 else ifneq (,$(ANDROID))
   BINCHECK_LD_PATH += $(call sysroot_libdir,libc.so)
   BINCHECK_LD_PATH += $(call sysroot_libdir,libc++_shared.so)
-  ifeq ($(ANDROID_ARCH),arm)
-    BINCHECK_ONNX := $(wildcard $(OUTPUT_DIR)/libs/libonnxruntime.so)
-    ifneq (,$(BINCHECK_ONNX))
-      # ONNX Runtime is loaded on demand and requires API 21. Check it
-      # separately so the rest of the build is still checked at the app's API.
-      BINCHECK_BINARIES = $(filter-out $(OUTPUT_DIR)/libs,$(BINARY_PATHS)) \
-        $(filter-out $(BINCHECK_ONNX),$(wildcard $(OUTPUT_DIR)/libs/*))
-      BINCHECK_ONNX_SYSROOT ?= $(call sysroot_libdir,libc.so,$(ANDROID_TOOLCHAIN)/bin/armv7a-linux-androideabi21-clang)
-      BINCHECK_ONNX_LD_PATH = $(OUTPUT_DIR)/libs $(BINCHECK_ONNX_SYSROOT)
-    endif
-  endif
 else
   BINCHECK_LD_PATH += $(call sysroot_libdir,libc.so.6)
   BINCHECK_LD_PATH += $(call sysroot_libdir,libcrypt.so)
@@ -286,7 +275,6 @@ endef
 
 bincheck: $(BINCHECK_DEPS)
 	$(call run_bincheck,$(BINCHECK_LD_PATH),$(BINCHECK_BINARIES))
-	$(if $(BINCHECK_ONNX),$(call run_bincheck,$(BINCHECK_ONNX_LD_PATH),$(BINCHECK_ONNX)))
 
 endif
 

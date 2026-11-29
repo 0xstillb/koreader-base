@@ -245,15 +245,6 @@ declare_project(thirdparty/brotli EXCLUDE_FROM_ALL)
 declare_project(thirdparty/certifi)
 
 # crengine
-if(ANDROID AND ANDROID_ARCH STREQUAL "arm64")
-    set(THAI_DEEPCUT_ABI arm64-v8a)
-elseif(ANDROID AND ANDROID_ARCH STREQUAL "arm")
-    set(THAI_DEEPCUT_ABI armeabi-v7a)
-endif()
-if(THAI_DEEPCUT_ABI)
-    declare_project(thirdparty/onnxruntime EXCLUDE_FROM_ALL)
-    set(THAI_DEEPCUT_DEPENDENCY onnxruntime)
-endif()
 declare_project(
     cmake/crengine
     DEPENDS
@@ -269,7 +260,6 @@ declare_project(
     lunasvg
     md4c
     nanosvg
-    ${THAI_DEEPCUT_DEPENDENCY}
     srell
     utf8proc
     xxhash
