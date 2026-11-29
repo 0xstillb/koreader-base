@@ -42,8 +42,6 @@ target_link_libraries(
     freetype2::freetype
     harfbuzz::harfbuzz
     libunibreak::unibreak
-    libthai::thai
-    libdatrie::datrie
     fribidi::fribidi
     libjpeg-turbo::jpeg
     libpng::png16
@@ -132,12 +130,6 @@ if(MONOLIBTIC)
 endif()
 declare_dependency(libressl::crypto MONOLIBTIC crypto LIBRARIES ${CRYPTO_LIBS})
 declare_dependency(libressl::ssl MONOLIBTIC ssl LIBRARIES ${SSL_LIBS})
-
-# libdatrie (Thai fork: dependency of libthai)
-declare_dependency(libdatrie::datrie MONOLIBTIC datrie)
-
-# libthai (Thai fork: dictionary-based word segmentation)
-declare_dependency(libthai::thai MONOLIBTIC thai STATIC datrie)
 
 # libunibreak
 declare_dependency(libunibreak::unibreak MONOLIBTIC unibreak)

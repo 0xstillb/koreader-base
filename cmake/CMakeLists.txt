@@ -251,10 +251,8 @@ declare_project(
     freetype2
     fribidi
     harfbuzz
-    libdatrie
     libjpeg-turbo
     libpng
-    libthai
     libunibreak
     libwebp
     lunasvg
@@ -378,12 +376,6 @@ declare_project(thirdparty/libpng DEPENDS zlib EXCLUDE_FROM_ALL)
 # libressl
 # NOTE: `EXCLUDE_FROM_ALL` is not used because `ffi/crypto` needs `libcrypto`.
 declare_project(thirdparty/libressl)
-
-# libdatrie (libthai's sole dependency, Thai fork)
-declare_project(thirdparty/libdatrie EXCLUDE_FROM_ALL)
-
-# libthai (Thai fork: dictionary-based word segmentation for crengine)
-declare_project(thirdparty/libthai DEPENDS libdatrie EXCLUDE_FROM_ALL)
 
 # libunibreak
 declare_project(thirdparty/libunibreak EXCLUDE_FROM_ALL)

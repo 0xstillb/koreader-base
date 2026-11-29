@@ -437,8 +437,10 @@ static int setCallback(lua_State *L) {
 static int setThaiWordBreakDict(lua_State *L) {
     const char *path = luaL_checkstring(L, 1);
     const char *weak_path = luaL_optstring(L, 2, NULL);
+    const char *extra_path = luaL_optstring(L, 3, NULL);
     ThaiWordBreak::setMainDictPath(path, weak_path);
-    return 0;
+    lua_pushinteger(L, ThaiWordBreak::setUserDict(extra_path));
+    return 1;
 }
 
 static int initCache(lua_State *L) {
