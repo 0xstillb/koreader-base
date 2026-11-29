@@ -29,6 +29,7 @@ extern "C" {
 
 #include "lvdocview.h"
 #include "lvimg.h"
+#include "thaiwordbreak.h"
 
 static void replaceColor( char * str, lUInt32 color ) {
 	// in line like "0 c #80000000",
@@ -430,6 +431,13 @@ static int setCallback(lua_State *L) {
         doc->text_view->setCallback(NULL);
         cre_callback_forwarder->unsetCallback(L);
     }
+    return 0;
+}
+
+static int setThaiWordBreakDict(lua_State *L) {
+    const char *path = luaL_checkstring(L, 1);
+    const char *weak_path = luaL_optstring(L, 2, NULL);
+    ThaiWordBreak::setMainDictPath(path, weak_path);
     return 0;
 }
 
@@ -4444,6 +4452,7 @@ static int setSkipTearDown(lua_State *L) {
 
 static const struct luaL_Reg cre_func[] = {
     {"initCache", initCache},
+    {"setThaiWordBreakDict", setThaiWordBreakDict},
     {"initHyphDict", initHyphDict},
     {"newDocView", newDocView},
     {"getFontFaces", getFontFaces},
