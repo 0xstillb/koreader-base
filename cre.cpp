@@ -705,9 +705,14 @@ static int loadDocument(lua_State *L) {
 		only_metadata = lua_toboolean(L, 3);
 	}
 
-	// Explicit probe opt-in. Normal readers and metadata requests stay eager.
+	// Only the reading view opts in, never a metadata request.
 	doc->text_view->deferEpubSpine = !only_metadata && lua_isboolean(L, 4) && lua_toboolean(L, 4);
+	int ahead = luaL_optint(L, 5, 0);
+	doc->text_view->epubAhead = ahead >= 0 && ahead <= 2 ? ahead : 0;
+	doc->text_view->forceEpubSpine = doc->text_view->deferEpubSpine && lua_toboolean(L, 6);
 	doc->text_view->LoadDocument(file_name, only_metadata);
+	doc->text_view->forceEpubSpine = false;
+	doc->text_view->epubAhead = 0;
 	doc->text_view->deferEpubSpine = false;
 	doc->dom_doc = doc->text_view->getDocument();
 
@@ -722,7 +727,14 @@ static int getEpubImportStats(lua_State *L) {
 	if (!doc->dom_doc) return 0;
 	lua_pushinteger(L, doc->dom_doc->epubSpineReads);
 	lua_pushinteger(L, doc->dom_doc->pendingEpubCount);
-	return 2;
+	lua_pushboolean(L, doc->dom_doc->epubImportFailed);
+	return 3;
+}
+
+static int importEpubBatch(lua_State *L) {
+	CreDocument *doc = (CreDocument*) luaL_checkudata(L, 1, "credocument");
+	lua_pushboolean(L, doc->dom_doc && doc->dom_doc->importEpubBatch());
+	return 1;
 }
 
 static int renderDocument(lua_State *L) {
@@ -4505,6 +4517,7 @@ static const struct luaL_Reg cre_func[] = {
 static const struct luaL_Reg credocument_meth[] = {
     {"loadDocument", loadDocument},
     {"getEpubImportStats", getEpubImportStats},
+    {"importEpubBatch", importEpubBatch},
     {"renderDocument", renderDocument},
     {"requestRender", requestRender},
     /*--- get methods ---*/
